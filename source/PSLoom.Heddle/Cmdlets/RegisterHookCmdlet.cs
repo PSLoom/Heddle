@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Management.Automation;
+using System.Management.Automation.Runspaces;
 using JetBrains.Annotations;
 using PSLoom.Heddle.Runtime;
 
@@ -31,8 +32,14 @@ public sealed class RegisterHookCmdlet : PSCmdlet {
 
   /// <inheritdoc />
   protected override void ProcessRecord() {
-    var store = HookRegistry.ForCurrent();
+    var runspace = Runspace.DefaultRunspace!;
+    var store = HookRegistry.For(runspace);
     var registration = store.Add(Kind, Action, Name);
+
+    if (!store.Wirings.Connect(Kind, new ShellContext(runspace, SessionState, Host))) {
+      WriteWarning(
+        $"The {Kind} hook will not fire because this session has no interactive line reader. Import PSReadLine, then register the hook again.");
+    }
 
     if (PassThru) {
       WriteObject(registration);

@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Management.Automation;
+using PSLoom.Heddle.Wiring;
 
 namespace PSLoom.Heddle.Runtime;
 
@@ -10,7 +11,12 @@ internal sealed class HookStore {
   private readonly HashSet<HookKind> _dispatching = [];
   private readonly List<HookRegistration> _registrations = [];
 
+  public HookStore()
+    => Wirings = new WiringSet(this);
+
   public HookTrace Trace { get; } = new();
+
+  public WiringSet Wirings { get; }
 
   public HookRegistration Add(HookKind kind, ScriptBlock action, string? name) {
     var registration = new HookRegistration(kind, action, name);
