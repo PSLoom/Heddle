@@ -41,7 +41,8 @@ public sealed class FunctionWiringTests {
   [Fact]
   public void PreExecute_warns_when_there_is_no_line_reader() {
     using var shell = new TestShell();
-    shell.Run("Register-Hook PreExecute { }");
+    // Otherwise, looking for the reader loads the PSReadLine installed on the machine.
+    shell.Run("$global:PSModuleAutoLoadingPreference = 'None'; Register-Hook PreExecute { }");
     Assert.Contains("no interactive line reader", Assert.Single(shell.Warnings), StringComparison.Ordinal);
   }
 

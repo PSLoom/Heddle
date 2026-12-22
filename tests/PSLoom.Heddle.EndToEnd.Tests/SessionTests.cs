@@ -35,6 +35,7 @@ public sealed class SessionTests {
     await shell.SubmitAsync("cd sub");
     await shell.WaitForLogAsync("start");
     await shell.TypeAsync("\u0003");
+    await shell.WaitForPromptAsync();
     await shell.SubmitAsync("Log 'free'");
     await shell.WaitForLogAsync("start", "free");
   }

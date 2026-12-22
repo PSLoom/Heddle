@@ -3,6 +3,7 @@
 
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
+using Microsoft.PowerShell;
 
 namespace PSLoom.Heddle.Tests;
 
@@ -12,11 +13,23 @@ internal sealed class TestShell : IDisposable {
   private readonly Runspace _runspace;
 
   public TestShell() {
-    _runspace = RunspaceFactory.CreateRunspace(_host, InitialSessionState.CreateDefault2());
+    var state = InitialSessionState.CreateDefault2();
+
+    if (OperatingSystem.IsWindows()) {
+      // The default policy of a hosted runspace blocks the formatting file of the module.
+      state.ExecutionPolicy = ExecutionPolicy.Bypass;
+    }
+
+    _runspace = RunspaceFactory.CreateRunspace(_host, state);
     _runspace.Open();
+
     Run(
       "Import-Module -Name $args[0] -ErrorAction Stop; $global:log = [System.Collections.Generic.List[object]]::new()",
       ManifestPath);
+
+    if (Errors.Count > 0) {
+      throw new InvalidOperationException($"The module was not imported: {Errors[0]}");
+    }
   }
 
   private static string ManifestPath => Path.Combine(AppContext.BaseDirectory, "PSLoom.Heddle.psd1");

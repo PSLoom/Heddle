@@ -70,6 +70,10 @@ internal sealed class PwshSession : IAsyncDisposable {
   public Task WaitForScreenAsync(string text)
     => WaitAsync(() => Screen().Contains(text, StringComparison.Ordinal), () => $"Expected on screen: {text}");
 
+  /// <summary>Waits until the last line is an empty prompt. Windows drops what is typed while a command is canceled.</summary>
+  public Task WaitForPromptAsync()
+    => WaitAsync(() => Screen().Split('\n')[^1] is "P>", () => "Expected an empty prompt.");
+
   public Task WaitForExitAsync()
     => WaitAsync(() => _pty!.HasExited, () => "Expected pwsh to exit.");
 
