@@ -18,19 +18,23 @@ PowerShell 7.6 or later, on Windows, Linux, or macOS. The standard PSReadLine th
 
 ## Install
 
-The module is not in the PowerShell Gallery yet. Build it with the .NET 10 SDK:
-
 ```powershell
-git clone https://github.com/psloom/heddle
-cd heddle
-dotnet publish source/PSLoom.Heddle/PSLoom.Heddle.csproj -c Release -o artifacts/PSLoom.Heddle
+Install-PSResource PSLoom.Heddle
 ```
 
-Copy `artifacts/PSLoom.Heddle` to a folder listed in `$env:PSModulePath`, then add your hooks to `$PROFILE`:
+Then add your hooks to `$PROFILE`:
 
 ```powershell
 Import-Module PSLoom.Heddle
 Register-Hook PrePrompt -Name example { }
+```
+
+To use changes that are not released yet, build the module with the .NET 10 SDK and import the folder:
+
+```powershell
+git clone https://github.com/psloom/heddle
+dotnet publish heddle/source/PSLoom.Heddle/PSLoom.Heddle.csproj -c Release -o heddle/artifacts/PSLoom.Heddle
+Import-Module ./heddle/artifacts/PSLoom.Heddle
 ```
 
 ## Events
@@ -69,7 +73,7 @@ The action receives the event as `$_` and as its first argument. [Events](wiki/E
 - [Events](wiki/Events.md)
 - [Recipes](wiki/Recipes.md)
 - [Troubleshooting](wiki/Troubleshooting.md)
-- [Architecture](wiki/Architecture.md), for contributors
+- [Architecture](wiki/Architecture.md) and [Contributing](CONTRIBUTING.md), for contributors
 
 ## License
 
