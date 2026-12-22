@@ -35,7 +35,7 @@ internal sealed class PwshSession : IAsyncDisposable {
       _terminal.Dispose();
     }
 
-    Directory.Delete(_directory, true);
+    await DeleteDirectoryAsync().ConfigureAwait(false);
   }
 
   /// <summary>Starts pwsh, imports the module, runs <paramref name="setup" />, and waits for the first prompt.</summary>
@@ -112,6 +112,20 @@ internal sealed class PwshSession : IAsyncDisposable {
 
     _reader = Task.Run(PumpAsync);
     await WaitForScreenAsync("P>").ConfigureAwait(false);
+  }
+
+  private async Task DeleteDirectoryAsync() {
+    var deadline = DateTime.UtcNow + _timeout;
+
+    while (true)
+      try {
+        Directory.Delete(_directory, true);
+        return;
+      }
+      catch (IOException) when (DateTime.UtcNow < deadline) {
+        // Windows keeps the working directory of pwsh locked until the killed process is gone.
+        await Task.Delay(25).ConfigureAwait(false);
+      }
   }
 
   private async Task PumpAsync() {
