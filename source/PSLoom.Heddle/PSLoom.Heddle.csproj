@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>0.1.0</Version>
     <Authors>Bruno Sales</Authors>
     <Description>zsh-style lifecycle hooks for PowerShell</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -13,6 +12,17 @@
     <PackageReference Include="System.Management.Automation" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
     <InternalsVisibleTo Include="PSLoom.Heddle.Tests" />
-    <None Update="PSLoom.Heddle.psd1;PSLoom.Heddle.Format.ps1xml;en-US/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="PSLoom.Heddle.Format.ps1xml;en-US/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(IntermediateOutputPath)PSLoom.Heddle.psd1" Link="PSLoom.Heddle.psd1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Include="../../README.md;../../LICENSE.md" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
+
+  <Target Name="WriteModuleManifest" DependsOnTargets="GetVersionFromGit" BeforeTargets="AssignTargetPaths;GetCopyToOutputDirectoryItems">
+    <PropertyGroup>
+      <_Manifest>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/PSLoom.Heddle.psd1'))</_Manifest>
+      <_Manifest>$([System.Text.RegularExpressions.Regex]::Replace($(_Manifest), "ModuleVersion = '0\.0\.0'.*", "ModuleVersion = '$(BuildVersion)'"))</_Manifest>
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(IntermediateOutputPath)PSLoom.Heddle.psd1" Lines="$([MSBuild]::Escape($(_Manifest)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
 </Project>

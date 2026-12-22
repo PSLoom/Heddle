@@ -30,8 +30,9 @@ description = "Run the end-to-end tests in Debug (needs pwsh 7.6 or later in PAT
 run = "dotnet test --project tests/PSLoom.Heddle.EndToEnd.Tests/PSLoom.Heddle.EndToEnd.Tests.csproj -c Debug -- --minimum-expected-tests 1"
 
 [tasks.pack]
-description = "Create an importable module folder in artifacts/PSLoom.Heddle"
-run = "dotnet publish source/PSLoom.Heddle/PSLoom.Heddle.csproj -c Release -o artifacts/PSLoom.Heddle"
+description = "Pack the module into artifacts/PSLoom.Heddle and artifacts/packages, and check it"
+depends = ["restore"]
+run = "pwsh -NoProfile -File .github/scripts/pack-and-verify.ps1"
 
 [tasks.inspectcode]
 description = "Run JetBrains InspectCode on the solution"
