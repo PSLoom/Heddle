@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<helpItems schema="maml" xmlns="http://msh">
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10"
+                   xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10"
+                   xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Get-Hook</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>Hook</command:noun>
+      <maml:description>
+        <maml:para>Lists registered hooks.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Returns the hooks of the current session in the order they run, optionally filtered by event and name.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-Hook</maml:name>
+        <command:parameter required="false" globbing="false" pipelineInput="false" position="0">
+          <maml:name>Kind</maml:name>
+          <maml:description>
+            <maml:para>The event to filter by.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">DirectoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PrePrompt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PreExecute</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CommandNotFound</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Idle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SessionExiting</command:parameterValue>
+          </command:parameterValueGroup>
+        </command:parameter>
+        <command:parameter required="false" globbing="false" pipelineInput="false" position="named">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>The name to filter by. Case is ignored.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" globbing="false" pipelineInput="false" position="0">
+        <maml:name>Kind</maml:name>
+        <maml:description>
+          <maml:para>The event to filter by.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">HookKind</command:parameterValue>
+      </command:parameter>
+      <command:parameter required="false" globbing="false" pipelineInput="false" position="named">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>The name to filter by. Case is ignored.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+      </command:parameter>
+    </command:parameters>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>PSLoom.Heddle.HookRegistration</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1: List every PrePrompt hook</maml:title>
+        <dev:code>Get-Hook PrePrompt</dev:code>
+      </command:example>
+    </command:examples>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10"
+                   xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10"
+                   xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Register-Hook</command:name>
+      <command:verb>Register</command:verb>
+      <command:noun>Hook</command:noun>
+      <maml:description>
+        <maml:para>Registers an action that runs when a shell event fires.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Adds an action for an event. The first action of an event also connects the module to the shell. The action receives the event as $_ and as its first argument. Registering the same event and name again replaces the action and keeps its position.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Register-Hook</maml:name>
+        <command:parameter required="true" globbing="false" pipelineInput="false" position="0">
+          <maml:name>Kind</maml:name>
+          <maml:description>
+            <maml:para>The event to react to.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">DirectoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PrePrompt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PreExecute</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CommandNotFound</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Idle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SessionExiting</command:parameterValue>
+          </command:parameterValueGroup>
+        </command:parameter>
+        <command:parameter required="true" globbing="false" pipelineInput="false" position="1">
+          <maml:name>Action</maml:name>
+          <maml:description>
+            <maml:para>The script block to run. It runs in its own scope, and its output is written to the terminal.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">ScriptBlock</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" globbing="false" pipelineInput="false" position="named">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>A name that identifies the action within its event.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+        <command:parameter required="false" globbing="false" pipelineInput="false" position="named">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Returns the registration.</maml:para>
+          </maml:description>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" globbing="false" pipelineInput="false" position="0">
+        <maml:name>Kind</maml:name>
+        <maml:description>
+          <maml:para>The event to react to.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">HookKind</command:parameterValue>
+      </command:parameter>
+      <command:parameter required="true" globbing="false" pipelineInput="false" position="1">
+        <maml:name>Action</maml:name>
+        <maml:description>
+          <maml:para>The script block to run. It runs in its own scope, and its output is written to the terminal.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">ScriptBlock</command:parameterValue>
+      </command:parameter>
+      <command:parameter required="false" globbing="false" pipelineInput="false" position="named">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>A name that identifies the action within its event.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+      </command:parameter>
+      <command:parameter required="false" globbing="false" pipelineInput="false" position="named">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Returns the registration.</maml:para>
+        </maml:description>
+      </command:parameter>
+    </command:parameters>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>None, or PSLoom.Heddle.HookRegistration with -PassThru</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1: Set the window title to the running command</maml:title>
+        <dev:code>Register-Hook PreExecute -Name title { $Host.UI.RawUI.WindowTitle = $_.CommandLine }</dev:code>
+      </command:example>
+      <command:example>
+        <maml:title>Example 2: Correct a common typo</maml:title>
+        <dev:code>Register-Hook CommandNotFound { if ($_.CommandName -eq 'gti') { $_.ResolveWith({ git @args }) } }</dev:code>
+      </command:example>
+    </command:examples>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10"
+                   xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10"
+                   xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Trace-Hook</command:name>
+      <command:verb>Trace</command:verb>
+      <command:noun>Hook</command:noun>
+      <maml:description>
+        <maml:para>Lists recent hook invocations.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Returns up to 200 recent invocations, oldest first, with duration and errors. Idle invocations appear only when slow or failed.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Trace-Hook</maml:name>
+        <command:parameter required="false" globbing="false" pipelineInput="false" position="0">
+          <maml:name>Last</maml:name>
+          <maml:description>
+            <maml:para>How many of the most recent invocations to return, from 1 to 200.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" globbing="false" pipelineInput="false" position="0">
+        <maml:name>Last</maml:name>
+        <maml:description>
+          <maml:para>How many of the most recent invocations to return, from 1 to 200.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
+      </command:parameter>
+    </command:parameters>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>PSLoom.Heddle.HookTraceEntry</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1: Show recent failures</maml:title>
+        <dev:code>Trace-Hook | Where-Object Exception</dev:code>
+      </command:example>
+    </command:examples>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10"
+                   xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10"
+                   xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10">
+    <command:details>
+      <command:name>Unregister-Hook</command:name>
+      <command:verb>Unregister</command:verb>
+      <command:noun>Hook</command:noun>
+      <maml:description>
+        <maml:para>Removes a registered hook.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Removes a hook by identifier, or by event and name.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Unregister-Hook</maml:name>
+        <command:parameter required="true" globbing="false" pipelineInput="true (ByPropertyName)" position="named">
+          <maml:name>Id</maml:name>
+          <maml:description>
+            <maml:para>The identifier of the registration.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">Guid</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem>
+        <maml:name>Unregister-Hook</maml:name>
+        <command:parameter required="true" globbing="false" pipelineInput="false" position="0">
+          <maml:name>Kind</maml:name>
+          <maml:description>
+            <maml:para>The event the action reacts to.</maml:para>
+          </maml:description>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">DirectoryChanged</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PrePrompt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PreExecute</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CommandNotFound</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Idle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SessionExiting</command:parameterValue>
+          </command:parameterValueGroup>
+        </command:parameter>
+        <command:parameter required="true" globbing="false" pipelineInput="false" position="1">
+          <maml:name>Name</maml:name>
+          <maml:description>
+            <maml:para>The name of the action.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" globbing="false" pipelineInput="true (ByPropertyName)" position="named">
+        <maml:name>Id</maml:name>
+        <maml:description>
+          <maml:para>The identifier of the registration.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">Guid</command:parameterValue>
+      </command:parameter>
+      <command:parameter required="true" globbing="false" pipelineInput="false" position="0">
+        <maml:name>Kind</maml:name>
+        <maml:description>
+          <maml:para>The event the action reacts to.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">HookKind</command:parameterValue>
+      </command:parameter>
+      <command:parameter required="true" globbing="false" pipelineInput="false" position="1">
+        <maml:name>Name</maml:name>
+        <maml:description>
+          <maml:para>The name of the action.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+      </command:parameter>
+    </command:parameters>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1: Remove a hook by name</maml:title>
+        <dev:code>Unregister-Hook PreExecute title</dev:code>
+      </command:example>
+      <command:example>
+        <maml:title>Example 2: Remove every hook</maml:title>
+        <dev:code>Get-Hook | Unregister-Hook</dev:code>
+      </command:example>
+    </command:examples>
+  </command:command>
+</helpItems>
