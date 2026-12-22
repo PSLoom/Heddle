@@ -1,0 +1,47 @@
+TOPIC
+    about_PSLoom_Heddle
+
+SHORT DESCRIPTION
+    Runs your script blocks when something happens in the shell.
+
+LONG DESCRIPTION
+    Importing the module changes nothing. The first Register-Hook for an event
+    connects that event:
+
+        Register-Hook PreExecute -Name title {
+          $Host.UI.RawUI.WindowTitle = $_.CommandLine
+        }
+
+    The action receives the event as $_ and as its first argument. Every event
+    has Kind and Timestamp.
+
+EVENTS
+    DirectoryChanged    The location changed. Has OldPath and NewPath.
+    PrePrompt           The prompt is about to be rendered.
+    PreExecute          An accepted line is about to run. Has CommandLine.
+    CommandNotFound     A command is unknown. Has CommandName and
+                        ResolveWith(ScriptBlock), which runs another command
+                        in its place.
+    Idle                The shell waits on an empty line. Repeats about every
+                        300 ms.
+    SessionExiting      The session is exiting normally.
+
+ACTIONS
+    Actions run one at a time, in registration order, and the shell waits for
+    them. Use $global: to change session variables. Output is written to the
+    terminal. An action that fails shows one warning, and the shell continues.
+    Trace-Hook shows recent invocations and their errors.
+
+    Give actions a name in your profile. Registering the same event and name
+    again replaces the action instead of adding another one.
+
+REMOVING
+    Unregister-Hook removes one action. Remove-Module PSLoom.Heddle restores
+    the functions and event handlers that the module changed.
+
+SEE ALSO
+    Register-Hook
+    Get-Hook
+    Unregister-Hook
+    Trace-Hook
+    https://github.com/psloom/heddle

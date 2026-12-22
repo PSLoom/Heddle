@@ -1,0 +1,265 @@
+name: CI
+
+# There is no push trigger: a pull request run already validates the merge result, and release.yml validates
+# develop in full before publishing. Run the workflow manually for commits that skipped a pull request.
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+    inputs:
+      force_all:
+        description: "Run all validation jobs regardless of path filters"
+        required: false
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      force_all:
+        description: "Run all validation jobs regardless of path filters"
+        required: false
+        type: boolean
+        default: false
+      target_ref:
+        description: "Explicit Git ref or commit SHA to validate"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect changes
+    # Reading pull requests needs an explicit permission while the repository is private.
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      run_dotnet: ${{ inputs.force_all || steps.filter.outputs.dotnet == 'true' || steps.filter.outputs.workflows == 'true' }}
+      run_packaging: ${{ inputs.force_all || steps.filter.outputs.packaging == 'true' || steps.filter.outputs.workflows == 'true' }}
+      run_changelog: ${{ inputs.force_all || steps.filter.outputs.changelog == 'true' || steps.filter.outputs.workflows == 'true' }}
+    steps:
+      - name: Checkout repository
+        if: ${{ !inputs.force_all }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Filter changed paths
+        id: filter
+        if: ${{ !inputs.force_all }}
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            dotnet:
+              - 'source/**'
+              - 'tests/**'
+              - 'PSLoom.Heddle.slnx'
+              - 'PSLoom.Heddle.sln.DotSettings*'
+              - '.editorconfig'
+              - 'Directory.Build.props'
+              - 'Directory.Packages.props'
+              - 'global.json'
+              - 'dotnet-tools.json'
+              - 'NuGet.config'
+              - '**/packages.lock.json'
+            packaging:
+              - 'source/**'
+              - 'Directory.Build.props'
+              - 'Directory.Packages.props'
+              - 'global.json'
+              - 'NuGet.config'
+              - 'LICENSE.md'
+              - 'README.md'
+              - '**/packages.lock.json'
+            changelog:
+              - 'cliff.toml'
+              - 'CHANGELOG.md'
+            workflows:
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+              - '.github/scripts/**'
+
+  code-quality:
+    name: Formatting & ReSharper inspection
+    needs: changes
+    if: needs.changes.outputs.run_dotnet == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Restore local .NET tools
+        run: dotnet tool restore
+
+      - name: Restore solution packages
+        run: dotnet restore PSLoom.Heddle.slnx --locked-mode
+
+      - name: Build solution (Debug)
+        run: dotnet build PSLoom.Heddle.slnx -c Debug --no-restore
+
+      - name: Run ReSharper InspectCode
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/inspection
+          dotnet jb inspectcode PSLoom.Heddle.slnx \
+            --output=artifacts/inspection/inspectcode.sarif \
+            --format=Sarif \
+            --no-build \
+            --properties:Configuration=Debug
+          issue_count=$(jq '[.runs[].results[]] | length' artifacts/inspection/inspectcode.sarif)
+          if [ "$issue_count" -ne 0 ]; then
+            jq -r '.runs[].results[] | "::error file=\(.locations[0].physicalLocation.artifactLocation.uri),line=\(.locations[0].physicalLocation.region.startLine // 1)::[\(.ruleId)] \(.message.text)"' \
+              artifacts/inspection/inspectcode.sarif
+            echo "InspectCode reported ${issue_count} finding(s)." >&2
+            exit 1
+          fi
+
+      - name: Verify ReSharper CleanupCode formatting
+        run: |
+          set -euo pipefail
+          dotnet jb cleanupcode --profile="Built-in: Full Cleanup" PSLoom.Heddle.slnx
+          git diff --exit-code
+
+  verify:
+    name: Unit & end-to-end tests (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.run_dotnet == 'true'
+    # One JIT build serves every platform and architecture. Both systems run because the end-to-end tests drive a
+    # terminal, which behaves differently on each.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Install PowerShell
+        uses: ./.github/actions/install-pwsh
+
+      - name: Restore solution packages
+        run: dotnet restore PSLoom.Heddle.slnx --locked-mode
+
+      - name: Build solution (Release)
+        run: dotnet build PSLoom.Heddle.slnx -c Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test --project tests/PSLoom.Heddle.Tests/PSLoom.Heddle.Tests.csproj -c Release --no-build -- --minimum-expected-tests 1
+
+      - name: Run end-to-end tests
+        run: dotnet test --project tests/PSLoom.Heddle.EndToEnd.Tests/PSLoom.Heddle.EndToEnd.Tests.csproj -c Release --no-build -- --minimum-expected-tests 1
+
+  package-audit:
+    name: Vulnerability & package layout audit
+    needs: changes
+    if: needs.changes.outputs.run_packaging == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Restore solution packages
+        run: dotnet restore PSLoom.Heddle.slnx --locked-mode
+
+      - name: Check NuGet dependencies for known vulnerabilities
+        run: |
+          set -euo pipefail
+          report_path="$RUNNER_TEMP/vulnerable-packages.json"
+          dotnet list PSLoom.Heddle.slnx package --vulnerable --include-transitive --format json > "$report_path"
+          vuln_count=$(jq '[.projects[]?.frameworks[]? | (.topLevelPackages[]?, .transitivePackages[]?) | select(.vulnerabilities != null and (.vulnerabilities | length > 0))] | length' "$report_path")
+          if [ "$vuln_count" -ne 0 ]; then
+            cat "$report_path" >&2
+            echo "::error::Found ${vuln_count} vulnerable package reference(s)."
+            exit 1
+          fi
+
+      - name: Install PowerShell
+        uses: ./.github/actions/install-pwsh
+
+      - name: Pack and verify module layout
+        run: ./.github/scripts/pack-and-verify.ps1
+
+  docs-changelog:
+    name: Changelog configuration & typos check
+    needs: changes
+    if: needs.changes.outputs.run_changelog == 'true'
+    # Reading pull requests needs an explicit permission while the repository is private.
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Install typos
+        run: |
+          set -euo pipefail
+          curl -fsSLo "$RUNNER_TEMP/typos.tar.gz" \
+            https://github.com/crate-ci/typos/releases/download/v1.42.3/typos-v1.42.3-x86_64-unknown-linux-musl.tar.gz
+          echo "e083bf917d840563e77b35b64f43924d98fcb77acb69691455099d39e347d67d  $RUNNER_TEMP/typos.tar.gz" \
+            | sha256sum --check --strict -
+          tar -xzf "$RUNNER_TEMP/typos.tar.gz" -C "$RUNNER_TEMP" ./typos
+          chmod +x "$RUNNER_TEMP/typos"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Dry-run git-cliff changelog generation
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        with:
+          config: cliff.toml
+          args: --unreleased --output "${{ runner.temp }}/CHANGELOG.preview.md"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

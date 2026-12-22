@@ -4,7 +4,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.359" />
+    <PackageVersion Include="Microsoft.PowerShell.SDK" Version="7.6.11" />
+    <PackageVersion Include="Porta.Pty" Version="2.2.6" />
+    <PackageVersion Include="System.Management.Automation" Version="7.6.11" />
+    <PackageVersion Include="XTerm.NET" Version="3.0.7" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 </Project>

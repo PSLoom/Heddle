@@ -1,0 +1,20 @@
+name: Install PowerShell
+description: Puts the oldest supported PowerShell first in PATH, whatever version the runner image has
+
+inputs:
+  version:
+    description: PowerShell version
+    required: false
+    default: 7.6.11
+
+runs:
+  using: composite
+  steps:
+    - name: Install PowerShell ${{ inputs.version }}
+      shell: bash
+      env:
+        PWSH_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        dotnet tool install PowerShell --tool-path "$RUNNER_TEMP/pwsh" --version "$PWSH_VERSION"
+        echo "$RUNNER_TEMP/pwsh" >> "$GITHUB_PATH"
