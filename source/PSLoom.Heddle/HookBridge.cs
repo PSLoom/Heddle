@@ -12,6 +12,12 @@ namespace PSLoom.Heddle;
 [EditorBrowsable(EditorBrowsableState.Never)]
 [PublicAPI]
 public static class HookBridge {
+  /// <summary>Gets the prompt function that was active before the module wrapped it.</summary>
+  public static ScriptBlock? OriginalPrompt => HookRegistry.ForCurrent().Wirings.Prompt.Original;
+
+  /// <summary>Gets the line reader that was active before the module wrapped it.</summary>
+  public static ScriptBlock? OriginalReadLine => HookRegistry.ForCurrent().Wirings.ReadLine.Original;
+
   /// <summary>Handles the engine idle event.</summary>
   public static void OnIdle()
     => Guard(static () => HookRegistry.ForCurrent().Wirings.Idle.OnEngineEvent());
@@ -19,6 +25,20 @@ public static class HookBridge {
   /// <summary>Handles the engine exiting event.</summary>
   public static void OnSessionExiting()
     => Guard(static () => HookRegistry.ForCurrent().Wirings.SessionExiting.OnEngineEvent());
+
+  /// <summary>Handles a prompt that is about to be rendered.</summary>
+  public static void OnPrompt()
+    => Guard(static () => HookRegistry.ForCurrent().Wirings.Prompt.OnPrompt());
+
+  /// <summary>Handles a line returned by the line reader.</summary>
+  /// <param name="line">The accepted line.</param>
+  public static void OnReadLine(string? line)
+    => Guard(() =>
+    {
+      var wirings = HookRegistry.ForCurrent().Wirings;
+      wirings.Prompt.Recover();
+      wirings.ReadLine.OnReadLine(line);
+    });
 
   private static void Guard(Action action) {
     try {

@@ -12,26 +12,37 @@ internal sealed class WiringSet(HookStore store) {
   private readonly CommandNotFoundWiring _commandNotFound = new(store);
   private readonly DirectoryChangedWiring _directoryChanged = new(store);
 
-  public EngineEventWiring Idle { get; } =
-    new(store, PSEngineEvent.OnIdle, "[PSLoom.Heddle.HookBridge]::OnIdle()", static () => new IdleEvent());
+  public EngineEventWiring Idle { get; } = new(store, PSEngineEvent.OnIdle, "[PSLoom.Heddle.HookBridge]::OnIdle()",
+    static () => new IdleEvent());
 
-  public EngineEventWiring SessionExiting { get; } =
-    new(store, PSEngineEvent.Exiting, "[PSLoom.Heddle.HookBridge]::OnSessionExiting()",
-      static () => new SessionExitingEvent());
+  public PromptWiring Prompt { get; } = new(store);
 
-  public bool Connect(HookKind kind, ShellContext shell)
-    => For(kind)?.Connect(shell) ?? false;
+  public ReadLineWiring ReadLine { get; } = new(store);
 
-  public void DisconnectAll() {
-    foreach (var kind in Enum.GetValues<HookKind>()) For(kind)?.Disconnect();
+  public EngineEventWiring SessionExiting { get; } = new(store, PSEngineEvent.Exiting,
+    "[PSLoom.Heddle.HookBridge]::OnSessionExiting()", static () => new SessionExitingEvent());
+
+  public bool Connect(HookKind kind, ShellContext shell) {
+    if (kind is HookKind.PrePrompt) {
+      // Reading a line is how a replaced prompt is noticed. PrePrompt still works without it.
+      ReadLine.Connect(shell);
+    }
+
+    return For(kind).Connect(shell);
   }
 
-  private IHookWiring? For(HookKind kind)
+  public void DisconnectAll() {
+    foreach (var kind in Enum.GetValues<HookKind>()) For(kind).Disconnect();
+  }
+
+  private IHookWiring For(HookKind kind)
     => kind switch {
       HookKind.DirectoryChanged => _directoryChanged,
+      HookKind.PrePrompt => Prompt,
+      HookKind.PreExecute => ReadLine,
       HookKind.CommandNotFound => _commandNotFound,
       HookKind.Idle => Idle,
       HookKind.SessionExiting => SessionExiting,
-      var _ => null
+      var _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown hook kind.")
     };
 }
