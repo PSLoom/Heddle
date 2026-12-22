@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        pwsh: ['7.6.11']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Install PowerShell ${{ matrix.pwsh }}
+        shell: bash
+        run: |
+          dotnet tool install --tool-path "$RUNNER_TEMP/pwsh" PowerShell --version ${{ matrix.pwsh }}
+          echo "$RUNNER_TEMP/pwsh" >> "$GITHUB_PATH"
+      - run: dotnet restore PSLoom.Heddle.slnx --locked-mode
+      - run: dotnet build PSLoom.Heddle.slnx -c Release --no-restore
+      - name: Unit tests
+        run: dotnet test --project tests/PSLoom.Heddle.Tests/PSLoom.Heddle.Tests.csproj -c Release --no-build -- --minimum-expected-tests 1
+      - name: End-to-end tests
+        run: dotnet test --project tests/PSLoom.Heddle.EndToEnd.Tests/PSLoom.Heddle.EndToEnd.Tests.csproj -c Release --no-build -- --minimum-expected-tests 1
